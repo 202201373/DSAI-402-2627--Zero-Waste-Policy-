@@ -1,7 +1,7 @@
 # FreshPrice: RL Dynamic Discounting to Reduce Food Waste
 
 DSAI 402 Reinforcement Learning project · **Track: Innovator / Entrepreneur** · Team *freshprice*
-Abdalrahman Khaled (202201655) · Tasneem Ashraf (202201573) · Reem Ehab (202201373) · Mentor: Omar Khaled Rady (Business, Helwan University)
+Reem Ehab (202201373) · Tasneem Ashraf (202201573) · Abdalrahman Khaled (202201655) · Mentor: Omar Khaled Rady (Business, Helwan University)
 
 Supermarkets have to decide every hour how much to discount perishable batches (meat, bakery, produce) before they expire. FreshPrice trains a PPO agent in a Gymnasium environment to set an hourly discount. The agent maximizes batch profit, and because expired units count as a loss, maximizing profit also cuts waste. It is compared against four non-RL pricing rules.
 
