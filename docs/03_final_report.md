@@ -1,7 +1,7 @@
 # FreshPrice: Reinforcement Learning for Dynamic Discounting of Perishable Groceries
 
 **Final Report, DSAI 402 Reinforcement Learning, 2026/27**
-**Track: Innovator / Entrepreneur** · Team *freshprice*: Abdalrahman Khaled (202201655), Tasneem Ashraf (202201573), Reem Ehab (202201373)
+**Track: Innovator / Entrepreneur** · Team *freshprice*: Reem Ehab (202201373), Tasneem Ashraf (202201573), Abdalrahman Khaled (202201655)
 **Mentor:** Omar Khaled Rady, Faculty of Commerce and Business Administration, Helwan University
 **Docker image:** `reem21/dsai402-2627-freshprice:final`
 
@@ -169,8 +169,8 @@ RL is a good fit for perishable markdown pricing. With a reward that charges the
 
 | Member | Main contributions |
 |---|---|
-| Abdalrahman Khaled | Agent training, evaluation, Docker image, live demo |
-| Tasneem Ashraf | MDP formulation, reward design and ablation, robustness and failure analysis, scaling plan |
 | Reem Ehab | Problem and domain research, baselines, feasibility memo and business case, dashboard prototype |
+| Tasneem Ashraf | MDP formulation, reward design and ablation, robustness and failure analysis, scaling plan |
+| Abdalrahman Khaled | Agent training, evaluation, Docker image, live demo |
 
 *(Edit to match who actually did what.)*
