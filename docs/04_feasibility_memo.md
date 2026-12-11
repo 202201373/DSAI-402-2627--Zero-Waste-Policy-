@@ -1,6 +1,6 @@
 # Feasibility Memo: FreshPrice, RL Markdown Pricing for Perishable Groceries
 
-**Team FreshPrice ** (Reem Ehab, Tasneem Ashraf, Abdalrahman Khaled) · Innovator track · Mentor: Omar Khaled Rady (Business, Helwan University)
+Team FreshPrice  (Reem Ehab, Tasneem Ashraf, Abdalrahman Khaled) · Innovator track · Mentor: Omar Khaled Rady (Business, Helwan University)
 
 ## 1. Who has this problem
 
