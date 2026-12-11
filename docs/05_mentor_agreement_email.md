@@ -6,7 +6,7 @@
 
 Dear Dr. ___,
 
-I, Omar Khaled Rady (Faculty of Commerce and Business Administration, Helwan University), agree to mentor the DSAI 402 team made up of Abdalrahman Khaled (202201655), Tasneem Ashraf (202201573) and Reem Ehab (202201373) on their project "FreshPrice: Dynamic Discounting to Reduce Food Waste in Supermarkets".
+I, Omar Khaled Rady (Faculty of Commerce and Business Administration, Helwan University), agree to mentor the DSAI 402 team made up of Reem Ehab (202201373), Tasneem Ashraf (202201573) and Abdalrahman Khaled (202201655) on their project "FreshPrice: Dynamic Discounting to Reduce Food Waste in Supermarkets".
 
 As mentor I will:
 
