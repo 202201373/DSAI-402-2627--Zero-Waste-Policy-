@@ -1,0 +1,172 @@
+{
+  "tag": "ppo_profit_seed1",
+  "seed": 1,
+  "reward_mode": "profit",
+  "timesteps": 500000,
+  "train_seconds": 151.61833453178406,
+  "best_val_profit": 279.7083333333333,
+  "history": [
+    {
+      "timesteps": 0,
+      "val_profit": -582.9083333333333,
+      "val_waste_rate": 0.0021155409144359137,
+      "val_revenue_recovery": 0.5489313574812622
+    },
+    {
+      "timesteps": 20000,
+      "val_profit": -18.241666666666667,
+      "val_waste_rate": 0.08002456900904112,
+      "val_revenue_recovery": 0.7814799473813154
+    },
+    {
+      "timesteps": 40000,
+      "val_profit": 22.308333333333334,
+      "val_waste_rate": 0.05145749524603884,
+      "val_revenue_recovery": 0.7815407232532771
+    },
+    {
+      "timesteps": 60000,
+      "val_profit": 131.80833333333334,
+      "val_waste_rate": 0.06534384821681939,
+      "val_revenue_recovery": 0.8155167997553285
+    },
+    {
+      "timesteps": 80000,
+      "val_profit": 197.00833333333333,
+      "val_waste_rate": 0.031094801047295985,
+      "val_revenue_recovery": 0.827552537503825
+    },
+    {
+      "timesteps": 100000,
+      "val_profit": 206.1,
+      "val_waste_rate": 0.019630027694094467,
+      "val_revenue_recovery": 0.8293199198714939
+    },
+    {
+      "timesteps": 120000,
+      "val_profit": 213.84166666666667,
+      "val_waste_rate": 0.018284256123161237,
+      "val_revenue_recovery": 0.8360112687929302
+    },
+    {
+      "timesteps": 140000,
+      "val_profit": 242.975,
+      "val_waste_rate": 0.013083283866421132,
+      "val_revenue_recovery": 0.8431135868416236
+    },
+    {
+      "timesteps": 160000,
+      "val_profit": 252.24166666666667,
+      "val_waste_rate": 0.008922356642948166,
+      "val_revenue_recovery": 0.8482416497650899
+    },
+    {
+      "timesteps": 180000,
+      "val_profit": 247.60833333333332,
+      "val_waste_rate": 0.008661293440943076,
+      "val_revenue_recovery": 0.8480646979723044
+    },
+    {
+      "timesteps": 200000,
+      "val_profit": 246.2,
+      "val_waste_rate": 0.009106163737080218,
+      "val_revenue_recovery": 0.8484328768322073
+    },
+    {
+      "timesteps": 220000,
+      "val_profit": 255.05,
+      "val_waste_rate": 0.007705685377634467,
+      "val_revenue_recovery": 0.8492191958245637
+    },
+    {
+      "timesteps": 240000,
+      "val_profit": 251.58333333333334,
+      "val_waste_rate": 0.005394186711239004,
+      "val_revenue_recovery": 0.8494567705673517
+    },
+    {
+      "timesteps": 260000,
+      "val_profit": 260.44166666666666,
+      "val_waste_rate": 0.004302093020071922,
+      "val_revenue_recovery": 0.8504578058296264
+    },
+    {
+      "timesteps": 280000,
+      "val_profit": 262.80833333333334,
+      "val_waste_rate": 0.007338436546975063,
+      "val_revenue_recovery": 0.8520127205066318
+    },
+    {
+      "timesteps": 300000,
+      "val_profit": 254.4,
+      "val_waste_rate": 0.005687869089230515,
+      "val_revenue_recovery": 0.8504940563765143
+    },
+    {
+      "timesteps": 320000,
+      "val_profit": 256.56666666666666,
+      "val_waste_rate": 0.005714724356892264,
+      "val_revenue_recovery": 0.8517447182509011
+    },
+    {
+      "timesteps": 340000,
+      "val_profit": 271.68333333333334,
+      "val_waste_rate": 0.005791287809255533,
+      "val_revenue_recovery": 0.8547234358017138
+    },
+    {
+      "timesteps": 360000,
+      "val_profit": 270.3666666666667,
+      "val_waste_rate": 0.00711260569494415,
+      "val_revenue_recovery": 0.8550802623688017
+    },
+    {
+      "timesteps": 380000,
+      "val_profit": 266.46666666666664,
+      "val_waste_rate": 0.009892581886580857,
+      "val_revenue_recovery": 0.8541993729100628
+    },
+    {
+      "timesteps": 400000,
+      "val_profit": 267.0416666666667,
+      "val_waste_rate": 0.008447961103298023,
+      "val_revenue_recovery": 0.8534015249201353
+    },
+    {
+      "timesteps": 420000,
+      "val_profit": 276.8833333333333,
+      "val_waste_rate": 0.004241788332702648,
+      "val_revenue_recovery": 0.8545248743116333
+    },
+    {
+      "timesteps": 440000,
+      "val_profit": 272.05833333333334,
+      "val_waste_rate": 0.005604920648609321,
+      "val_revenue_recovery": 0.8524975533912262
+    },
+    {
+      "timesteps": 460000,
+      "val_profit": 276.1666666666667,
+      "val_waste_rate": 0.006861221130248648,
+      "val_revenue_recovery": 0.8544015497860002
+    },
+    {
+      "timesteps": 480000,
+      "val_profit": 279.7083333333333,
+      "val_waste_rate": 0.007376200507905152,
+      "val_revenue_recovery": 0.8559044371628896
+    },
+    {
+      "timesteps": 500000,
+      "val_profit": 275.34166666666664,
+      "val_waste_rate": 0.006668080198358412,
+      "val_revenue_recovery": 0.8556982852902557
+    },
+    {
+      "timesteps": 503808,
+      "val_profit": 265.2583333333333,
+      "val_waste_rate": 0.008641512048118713,
+      "val_revenue_recovery": 0.853938923542637
+    }
+  ]
+}
