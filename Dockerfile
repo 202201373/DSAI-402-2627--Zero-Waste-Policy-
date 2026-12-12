@@ -20,8 +20,16 @@ COPY tests/ tests/
 COPY models/ models/
 COPY results/ results/
 COPY docs/ docs/
+
 COPY README.md entrypoint.sh ./
 
+# Normalize Windows line endings and remove UTF-8 BOM
+RUN python -c "from pathlib import Path; p = Path('/app/entrypoint.sh'); p.write_bytes(p.read_bytes().removeprefix(b'\xef\xbb\xbf').replace(b'\r\n', b'\n'))"
+
+# Ensure the entrypoint is executable and valid
+RUN chmod +x /app/entrypoint.sh && /bin/sh -n /app/entrypoint.sh
+
 EXPOSE 8501
-ENTRYPOINT ["/app/entrypoint.sh"]
+
+ENTRYPOINT ["/bin/sh", "/app/entrypoint.sh"]
 CMD ["evaluate"]

@@ -9,12 +9,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import streamlit as st
+import altair as alt
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from freshprice.agents import PPOPricingPolicy  # noqa: E402
+from freshprice.agents import PPOPricingPolicy, DQNPricingPolicy  
 from freshprice.baselines import (  # noqa: E402
-    NoDiscountPolicy, SellThroughPacingPolicy, StickerSchedulePolicy,
+    NoDiscountPolicy,
+    SellThroughPacingPolicy,
+    StickerSchedulePolicy,
+    BestStaticDiscountPolicy,
 )
 from freshprice.config import (  # noqa: E402
     CATEGORIES, CATEGORY_NAMES, OPEN_HOURS_PER_DAY, OPENING_HOUR, WEEKDAY_NAMES,
@@ -22,22 +26,122 @@ from freshprice.config import (  # noqa: E402
 from freshprice.env import DISCOUNT_LEVELS, PerishablePricingEnv  # noqa: E402
 from freshprice.evaluation import run_episode  # noqa: E402
 
-st.set_page_config(page_title="FreshPrice", layout="wide")
-
+st.set_page_config(
+    page_title="FreshPrice | Intelligent Retail Pricing",
+    page_icon="🌿",
+    layout="wide",
+    initial_sidebar_state="collapsed"
+)
 
 @st.cache_resource
 def load_agent():
     m = json.loads((ROOT / "models" / "manifest.json").read_text())
     return PPOPricingPolicy(ROOT / "models" / m["deployed"], name="RL agent")
 
+@st.cache_resource
+def load_dqn_agent():
+    manifest = json.loads(
+        (ROOT / "models" / "manifest.json").read_text()
+    )
+
+    dqn_models = [
+        (filename, metadata)
+        for filename, metadata in manifest["agents"].items()
+        if metadata.get("algo") == "dqn"
+        and metadata["reward_mode"] == "profit"
+    ]
+
+    best_file, best_metadata = max(
+        dqn_models,
+        key=lambda item: item[1]["best_val_profit"]
+    )
+
+    return DQNPricingPolicy(
+        ROOT / "models" / best_file,
+        name="DQN Agent"
+    )
+
+
+@st.cache_data
+def load_static_discounts():
+    return json.loads(
+        (ROOT / "models" / "static_discounts.json").read_text()
+    )
+
+
+st.markdown("""
+<style>
+
+/* Main application layout */
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+/* KPI cards */
+[data-testid="stMetric"] {
+    background-color: #FFFFFF;
+    border: 1px solid #DCE8DF;
+    border-left: 4px solid #166534;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+}
+
+/* KPI labels */
+[data-testid="stMetricLabel"] {
+    color: #64748B;
+    font-weight: 500;
+}
+
+/* KPI values */
+[data-testid="stMetricValue"] {
+    color: #166534;
+    font-weight: 700;
+}
+
+/* Data tables */
+[data-testid="stDataFrame"] {
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+/* Page title */
+h1 {
+    color: #166534 !important;
+}
+
+/* Section titles */
+h2, h3 {
+    color: #0F172A;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
 
 agent = load_agent()
-st.title("FreshPrice: when and how much to discount perishables")
-st.caption("Prototype for supermarket managers. The RL agent sets an hourly discount for one "
-           "batch of a perishable product, trading margin today against waste at expiry.")
+dqn_agent = load_dqn_agent()
+static_discounts = load_static_discounts()
+st.title("🌿 FreshPrice")
+st.subheader("Intelligent Retail Pricing System")
 
-tab_sim, tab_advise = st.tabs(["Simulate a batch", "Get a recommendation now"])
+st.caption(
+    "AI-powered dynamic discounting to reduce food "
+    "waste and improve supermarket profitability."
+)
 
+st.info(
+    "Powered by a pretrained PPO agent | CPU inference | "
+    "Simulation-based decision support"
+)
+
+st.divider()
+tab_sim, tab_advise = st.tabs([
+    "📊 Pricing Simulation",
+    "🧠 AI Pricing Assistant"
+])
 with tab_sim:
     c1, c2, c3, c4, c5 = st.columns(5)
     cat = c1.selectbox("Product", CATEGORY_NAMES, index=1)
@@ -54,7 +158,17 @@ with tab_sim:
     opts = {"category": cat, "initial_inventory": units,
             "start_day": WEEKDAY_NAMES.index(day), "demand_multiplier": mult}
     rows, disc, inv = [], {}, {}
-    for pol in (NoDiscountPolicy(), StickerSchedulePolicy(), SellThroughPacingPolicy(), agent):
+
+    policies = (
+        NoDiscountPolicy(),
+        StickerSchedulePolicy(),
+        SellThroughPacingPolicy(),
+        BestStaticDiscountPolicy(static_discounts),
+        agent,
+        dqn_agent,
+    )
+
+    for pol in policies:
         m, steps = run_episode(pol, env, int(seed), opts, trace=True)
         rows.append({"policy": pol.name, "profit (EGP)": round(m["profit"], 1),
                      "revenue (EGP)": round(m["revenue"], 1), "sold": m["units_sold"],
@@ -62,14 +176,220 @@ with tab_sim:
                      "price changes": m["price_changes"]})
         disc[pol.name] = pd.Series([100 * s["discount"] for s in steps])
         inv[pol.name] = pd.Series([units] + [s["inventory"] for s in steps])
-    st.dataframe(pd.DataFrame(rows).set_index("policy"), use_container_width=True)
-    g1, g2 = st.columns(2)
-    g1.subheader("Discount % by open hour")
-    g1.line_chart(pd.DataFrame(disc))
-    g2.subheader("Units on shelf")
-    g2.line_chart(pd.DataFrame(inv))
-    st.caption("Same shoppers (random seed) for every policy. 15 open hours per day, 08:00-23:00.")
 
+    # Simulation results
+    results_df = pd.DataFrame(rows).set_index("policy")
+
+    # Extract RL and pacing baseline metrics
+    rl_result = results_df.loc[agent.name]
+    pacing_result = results_df.loc[SellThroughPacingPolicy().name]
+
+    profit_gain = (
+        rl_result["profit (EGP)"]
+        - pacing_result["profit (EGP)"]
+    )
+
+    # Simulation KPI cards
+    st.subheader("Simulation Overview")
+
+    kpi1, kpi2, kpi3, kpi4 = st.columns(4)
+
+    kpi1.metric(
+        "RL Batch Profit",
+        f'{rl_result["profit (EGP)"]:,.1f} EGP'
+    )
+
+    kpi2.metric(
+        "Food Waste",
+        f'{rl_result["waste %"]:.1f}%'
+    )
+
+    kpi3.metric(
+        "Units Sold",
+        f'{int(rl_result["sold"])} / {units}'
+    )
+
+    kpi4.metric(
+        "Gain vs Pacing Rule",
+        f"{profit_gain:+,.1f} EGP"
+    )
+
+    st.divider()
+
+    st.subheader("Pricing Policy Comparison")
+
+    st.dataframe(
+        results_df,
+        use_container_width=True
+    )
+    
+    st.subheader("RL Algorithm Comparison")
+
+    dqn_result = results_df.loc[dqn_agent.name]
+
+    ppo_col, dqn_col = st.columns(2)
+
+    with ppo_col:
+        st.markdown("#### PPO Agent — Deployed Model")
+
+        st.metric(
+            "Batch Profit",
+            f'{rl_result["profit (EGP)"]:,.1f} EGP'
+        )
+
+        st.metric(
+            "Food Waste",
+            f'{rl_result["waste %"]:.1f}%'
+        )
+
+        st.metric(
+            "Price Changes",
+            int(rl_result["price changes"])
+        )
+
+    with dqn_col:
+        st.markdown("#### DQN Agent — Comparison Model")
+
+        st.metric(
+            "Batch Profit",
+            f'{dqn_result["profit (EGP)"]:,.1f} EGP'
+        )
+
+        st.metric(
+            "Food Waste",
+            f'{dqn_result["waste %"]:.1f}%'
+        )
+
+        st.metric(
+            "Price Changes",
+            int(dqn_result["price changes"])
+        )
+
+    st.caption(
+        "Results are specific to the selected simulated batch. "
+        "Both pretrained models were selected using validation "
+        "profit, not test performance."
+    )
+
+    # Consistent colors for all pricing policies
+    policy_colors = {
+        "No discount": "#94A3B8",
+        "Sticker schedule (30%/50%)": "#EA580C",
+        "Sell-through pacing rule": "#2563EB",
+        "Best static discount (tuned)": "#0891B2",
+        "RL agent": "#16A34A",
+        "PPO Agent": "#16A34A",
+        "DQN Agent": "#9333EA",
+    }
+
+    def make_policy_chart(series, y_title, is_discount=False):
+
+        chart_df = (
+            pd.DataFrame(series)
+            .rename_axis("Hour")
+            .reset_index()
+            .melt(
+                id_vars="Hour",
+                var_name="Policy",
+                value_name="Value"
+            )
+            .dropna(subset=["Value"])
+        )
+
+        policy_names = list(series.keys())
+
+        colors = [
+            policy_colors.get(name, "#64748B")
+            for name in policy_names
+        ]
+
+        y_scale = (
+            alt.Scale(domain=[0, 70])
+            if is_discount
+            else alt.Scale(zero=True)
+        )
+
+        return (
+            alt.Chart(chart_df)
+            .mark_line(
+                strokeWidth=2.5,
+                interpolate="step-after"
+            )
+            .encode(
+                x=alt.X(
+                    "Hour:Q",
+                    title="Open hours"
+                ),
+                y=alt.Y(
+                    "Value:Q",
+                    title=y_title,
+                    scale=y_scale
+                ),
+                color=alt.Color(
+                    "Policy:N",
+                    scale=alt.Scale(
+                        domain=policy_names,
+                        range=colors
+                    ),
+                    legend=alt.Legend(
+                        title=None,
+                        orient="bottom",
+                        columns=2,
+                        labelLimit=220
+                    )
+                ),
+                tooltip=[
+                    alt.Tooltip("Policy:N"),
+                    alt.Tooltip("Hour:Q"),
+                    alt.Tooltip(
+                        "Value:Q",
+                        title=y_title,
+                        format=".1f"
+                    )
+                ]
+            )
+            .properties(height=340)
+            .interactive()
+        )
+
+    st.divider()
+    st.subheader("Pricing & Inventory Analysis")
+
+    g1, g2 = st.columns(2)
+
+    with g1:
+        st.markdown("#### Discount Strategy")
+        st.caption(
+            "How each policy adjusts the discount over time."
+        )
+        st.altair_chart(
+            make_policy_chart(
+                disc,
+                "Discount (%)",
+                is_discount=True
+            ),
+            use_container_width=True
+        )
+
+    with g2:
+        st.markdown("#### Inventory Depletion")
+        st.caption(
+            "How quickly each policy sells the available stock."
+        )
+        st.altair_chart(
+            make_policy_chart(
+                inv,
+                "Units remaining"
+            ),
+            use_container_width=True
+        )
+
+    st.caption(
+        "Policies are compared using matched initial "
+        "conditions and random seeds. "
+        "15 open hours per day, 08:00–23:00. "
+        "All results are simulation-based."
+    )
 with tab_advise:
     st.write("Enter what the shelf looks like right now; the agent recommends this hour's discount.")
     a1, a2, a3 = st.columns(3)
