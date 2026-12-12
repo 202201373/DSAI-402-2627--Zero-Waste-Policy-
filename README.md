@@ -16,7 +16,7 @@ The default command loads the saved models (`models/`) and evaluates them on 600
 
 1. the test table for all baselines and the 3 PPO training seeds (mean ± std across seeds),
 2. per-category results,
-3. the reward ablation (proposal reward vs full-profit reward),
+3. the reward ablation (proposal reward vs full-profit reward) and the PPO vs DQN algorithm comparison,
 4. stress tests (demand collapse and surge, over-ordered and small batches),
 5. failure analysis (the batches where the agent loses to the best rule),
 6. an hour-by-hour example batch and the inference cost per decision.
@@ -47,12 +47,12 @@ Reward example from the proposal (meat, 130 EGP price, 100 EGP cost, 20% off, 6 
 
 ```
 freshprice/            package: env.py (Gymnasium env), config.py, baselines.py, agents.py, evaluation.py
-scripts/train.py       PPO training (stable-baselines3), validation-based checkpointing
+scripts/train.py       PPO or DQN training (--algo), validation-based checkpointing
 scripts/finalize_models.py  writes models/manifest.json and tunes the static-discount baseline
 scripts/evaluate.py    default container command
 scripts/make_figures.py training curves and figures in results/figures/
 app/streamlit_app.py   store-manager dashboard (prototype)
-models/                trained PPO weights (3 seeds × 2 reward variants), manifest, tuned baseline
+models/                trained PPO weights (3 seeds × 2 reward variants), DQN weights (3 seeds), manifest, tuned baseline
 results/               eval_results.json, training logs, figures
 docs/                  proposal, MDP spec, final report, feasibility memo, slides, mentor documents
 tests/                 environment, reward and agent tests (pytest)
@@ -65,6 +65,7 @@ python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 for s in 0 1 2; do
   python scripts/train.py --seed $s --timesteps 500000
   python scripts/train.py --seed $s --timesteps 500000 --reward-mode proposal
+  python scripts/train.py --seed $s --timesteps 500000 --algo dqn
 done
 python scripts/finalize_models.py
 python scripts/evaluate.py

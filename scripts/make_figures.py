@@ -30,8 +30,11 @@ def curves():
     base = {p.name: summarize(run_policy(p, CATEGORY_NAMES, n_val, val_seed))
             for p in (StickerSchedulePolicy(), SellThroughPacingPolicy())}
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.3))
-    for mode in ("profit", "proposal"):
-        hs = [json.loads(p.read_text()) for p in sorted(LOGS.glob(f"ppo_{mode}_seed*_history.json"))]
+    runs = [("ppo_profit", "PPO, full-profit reward", COLORS["profit"]),
+            ("ppo_proposal", "PPO, proposal reward (ablation)", COLORS["proposal"]),
+            ("dqn_profit", "DQN, full-profit reward", "#5b4fc7")]
+    for prefix, label, color in runs:
+        hs = [json.loads(p.read_text()) for p in sorted(LOGS.glob(f"{prefix}_seed*_history.json"))]
         if not hs:
             continue
         df = [pd.DataFrame(h["history"]).drop_duplicates("timesteps").set_index("timesteps") for h in hs]
@@ -39,9 +42,8 @@ def curves():
         for key, ax in (("val_profit", axes[0]), ("val_waste_rate", axes[1])):
             m = np.vstack([d[key].reindex(steps).interpolate().values for d in df])
             scale = 100 if "waste" in key else 1
-            label = "PPO, full-profit reward" if mode == "profit" else "PPO, proposal reward (ablation)"
-            ax.plot(steps, scale * m.mean(0), color=COLORS[mode], label=f"{label} (mean of {len(hs)} seeds)")
-            ax.fill_between(steps, scale * m.min(0), scale * m.max(0), color=COLORS[mode], alpha=0.2)
+            ax.plot(steps, scale * m.mean(0), color=color, label=f"{label} (mean of {len(hs)} seeds)")
+            ax.fill_between(steps, scale * m.min(0), scale * m.max(0), color=color, alpha=0.2)
     styles = ["--", ":"]
     for (name, s), ls in zip(base.items(), styles):
         axes[0].axhline(s["profit"], color="gray", ls=ls, label=name)

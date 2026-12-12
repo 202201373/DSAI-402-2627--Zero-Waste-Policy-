@@ -1,4 +1,4 @@
-"""Train a PPO pricing agent. Not run at demo time; the Docker image ships trained weights.
+"""Train a PPO or DQN pricing agent. Not run at demo time; the Docker image ships trained weights.
 
 Example: python scripts/train.py --seed 0 --timesteps 600000
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from stable_baselines3 import PPO
+from stable_baselines3 import DQN, PPO
 from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.vec_env import DummyVecEnv
@@ -85,6 +85,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--timesteps", type=int, default=600_000)
+    ap.add_argument("--algo", default="ppo", choices=["ppo", "dqn"])
     ap.add_argument("--reward-mode", default="profit", choices=["profit", "proposal"])
     ap.add_argument("--n-envs", type=int, default=4)
     ap.add_argument("--eval-freq", type=int, default=20_000)
@@ -101,21 +102,30 @@ def main():
     out_dir, log_dir = Path(args.out), Path(args.logs)
     out_dir.mkdir(parents=True, exist_ok=True)
     log_dir.mkdir(parents=True, exist_ok=True)
-    tag = f"ppo_{args.reward_mode}_seed{args.seed}"
+    tag = f"{args.algo}_{args.reward_mode}_seed{args.seed}"
 
     venv = DummyVecEnv([make_env(i, args.seed, args.reward_mode, log_dir, tag)
                         for i in range(args.n_envs)])
-    model = PPO(
-        "MlpPolicy", venv, seed=args.seed, device="cpu", verbose=0,
-        learning_rate=3e-4, n_steps=1024, batch_size=256, n_epochs=10,
-        gamma=0.995, gae_lambda=0.95, ent_coef=0.01, clip_range=0.2,
-        policy_kwargs={"net_arch": [128, 128]},
-    )
+    if args.algo == "ppo":
+        model = PPO(
+            "MlpPolicy", venv, seed=args.seed, device="cpu", verbose=0,
+            learning_rate=3e-4, n_steps=1024, batch_size=256, n_epochs=10,
+            gamma=0.995, gae_lambda=0.95, ent_coef=0.01, clip_range=0.2,
+            policy_kwargs={"net_arch": [128, 128]},
+        )
+    else:
+        model = DQN(
+            "MlpPolicy", venv, seed=args.seed, device="cpu", verbose=0,
+            learning_rate=1e-4, buffer_size=200_000, learning_starts=10_000, batch_size=256,
+            gamma=0.995, train_freq=4, gradient_steps=1, target_update_interval=5_000,
+            exploration_fraction=0.2, exploration_final_eps=0.02,
+            policy_kwargs={"net_arch": [128, 128]},
+        )
     cb = ValidationCallback(args.eval_freq, args.n_val, out_dir, tag)
     t0 = time.time()
     model.learn(total_timesteps=args.timesteps, callback=cb)
     cb._evaluate()
-    meta = {"tag": tag, "seed": args.seed, "reward_mode": args.reward_mode,
+    meta = {"tag": tag, "algo": args.algo, "seed": args.seed, "reward_mode": args.reward_mode,
             "timesteps": args.timesteps, "train_seconds": time.time() - t0,
             "best_val_profit": cb.best, "history": cb.history}
     (log_dir / f"{tag}_history.json").write_text(json.dumps(meta, indent=2))

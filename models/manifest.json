@@ -2,7 +2,32 @@
   "deployed": "ppo_profit_seed0.zip",
   "selection": "highest validation profit (seeds 20000+)",
   "agents": {
+    "dqn_profit_seed0.zip": {
+      "algo": "dqn",
+      "seed": 0,
+      "reward_mode": "profit",
+      "timesteps": 500000,
+      "best_val_profit": 259.5833333333333,
+      "train_seconds": 180.83240461349487
+    },
+    "dqn_profit_seed1.zip": {
+      "algo": "dqn",
+      "seed": 1,
+      "reward_mode": "profit",
+      "timesteps": 500000,
+      "best_val_profit": 259.68333333333334,
+      "train_seconds": 177.20719003677368
+    },
+    "dqn_profit_seed2.zip": {
+      "algo": "dqn",
+      "seed": 2,
+      "reward_mode": "profit",
+      "timesteps": 500000,
+      "best_val_profit": 249.51666666666668,
+      "train_seconds": 109.83769798278809
+    },
     "ppo_profit_seed0.zip": {
+      "algo": "ppo",
       "seed": 0,
       "reward_mode": "profit",
       "timesteps": 500000,
@@ -10,6 +35,7 @@
       "train_seconds": 183.73445987701416
     },
     "ppo_profit_seed1.zip": {
+      "algo": "ppo",
       "seed": 1,
       "reward_mode": "profit",
       "timesteps": 500000,
@@ -17,6 +43,7 @@
       "train_seconds": 151.61833453178406
     },
     "ppo_profit_seed2.zip": {
+      "algo": "ppo",
       "seed": 2,
       "reward_mode": "profit",
       "timesteps": 500000,
@@ -24,6 +51,7 @@
       "train_seconds": 222.4104461669922
     },
     "ppo_proposal_seed0.zip": {
+      "algo": "ppo",
       "seed": 0,
       "reward_mode": "proposal",
       "timesteps": 500000,
@@ -31,6 +59,7 @@
       "train_seconds": 185.03628253936768
     },
     "ppo_proposal_seed1.zip": {
+      "algo": "ppo",
       "seed": 1,
       "reward_mode": "proposal",
       "timesteps": 500000,
@@ -38,6 +67,7 @@
       "train_seconds": 155.67584013938904
     },
     "ppo_proposal_seed2.zip": {
+      "algo": "ppo",
       "seed": 2,
       "reward_mode": "proposal",
       "timesteps": 500000,

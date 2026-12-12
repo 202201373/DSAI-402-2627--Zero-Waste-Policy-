@@ -5,7 +5,32 @@
     "deployed": "ppo_profit_seed0.zip",
     "selection": "highest validation profit (seeds 20000+)",
     "agents": {
+      "dqn_profit_seed0.zip": {
+        "algo": "dqn",
+        "seed": 0,
+        "reward_mode": "profit",
+        "timesteps": 500000,
+        "best_val_profit": 259.5833333333333,
+        "train_seconds": 180.83240461349487
+      },
+      "dqn_profit_seed1.zip": {
+        "algo": "dqn",
+        "seed": 1,
+        "reward_mode": "profit",
+        "timesteps": 500000,
+        "best_val_profit": 259.68333333333334,
+        "train_seconds": 177.20719003677368
+      },
+      "dqn_profit_seed2.zip": {
+        "algo": "dqn",
+        "seed": 2,
+        "reward_mode": "profit",
+        "timesteps": 500000,
+        "best_val_profit": 249.51666666666668,
+        "train_seconds": 109.83769798278809
+      },
       "ppo_profit_seed0.zip": {
+        "algo": "ppo",
         "seed": 0,
         "reward_mode": "profit",
         "timesteps": 500000,
@@ -13,6 +38,7 @@
         "train_seconds": 183.73445987701416
       },
       "ppo_profit_seed1.zip": {
+        "algo": "ppo",
         "seed": 1,
         "reward_mode": "profit",
         "timesteps": 500000,
@@ -20,6 +46,7 @@
         "train_seconds": 151.61833453178406
       },
       "ppo_profit_seed2.zip": {
+        "algo": "ppo",
         "seed": 2,
         "reward_mode": "profit",
         "timesteps": 500000,
@@ -27,6 +54,7 @@
         "train_seconds": 222.4104461669922
       },
       "ppo_proposal_seed0.zip": {
+        "algo": "ppo",
         "seed": 0,
         "reward_mode": "proposal",
         "timesteps": 500000,
@@ -34,6 +62,7 @@
         "train_seconds": 185.03628253936768
       },
       "ppo_proposal_seed1.zip": {
+        "algo": "ppo",
         "seed": 1,
         "reward_mode": "proposal",
         "timesteps": 500000,
@@ -41,6 +70,7 @@
         "train_seconds": 155.67584013938904
       },
       "ppo_proposal_seed2.zip": {
+        "algo": "ppo",
         "seed": 2,
         "reward_mode": "proposal",
         "timesteps": 500000,
@@ -495,6 +525,64 @@
       "total_units": 30504
     }
   ],
+  "algo_comparison_dqn": {
+    "per_seed": [
+      {
+        "episodes": 600,
+        "profit": 202.705,
+        "profit_std": 420.1186349362536,
+        "waste_rate": 0.008810152757009556,
+        "waste_rate_std": 0.027957581272087834,
+        "sell_through": 0.9911898472429904,
+        "sell_through_std": 0.027957581272087834,
+        "revenue_recovery": 0.8289653956649357,
+        "revenue_recovery_std": 0.11371432351319974,
+        "avg_discount": 0.1649347402042155,
+        "avg_discount_std": 0.10466426281427102,
+        "price_changes": 12.326666666666666,
+        "price_changes_std": 6.048492594026124,
+        "total_expired": 368,
+        "total_units": 30504
+      },
+      {
+        "episodes": 600,
+        "profit": 199.2,
+        "profit_std": 435.16386106457384,
+        "waste_rate": 0.008559766028059194,
+        "waste_rate_std": 0.023725759450918003,
+        "sell_through": 0.9914402339719409,
+        "sell_through_std": 0.023725759450918003,
+        "revenue_recovery": 0.8308925768688039,
+        "revenue_recovery_std": 0.1145870593677367,
+        "avg_discount": 0.16324163917218326,
+        "avg_discount_std": 0.1059134408397007,
+        "price_changes": 11.003333333333334,
+        "price_changes_std": 5.487577918162261,
+        "total_expired": 354,
+        "total_units": 30504
+      },
+      {
+        "episodes": 600,
+        "profit": 200.26833333333335,
+        "profit_std": 403.8848697056925,
+        "waste_rate": 0.006491847018831056,
+        "waste_rate_std": 0.025398186348350983,
+        "sell_through": 0.9935081529811689,
+        "sell_through_std": 0.025398186348350983,
+        "revenue_recovery": 0.8289519787459261,
+        "revenue_recovery_std": 0.11099813335905409,
+        "avg_discount": 0.16661649125833994,
+        "avg_discount_std": 0.10378154512070006,
+        "price_changes": 10.96,
+        "price_changes_std": 6.941087654663078,
+        "total_expired": 273,
+        "total_units": 30504
+      }
+    ],
+    "mean_profit": 200.72444444444443,
+    "std_profit": 1.7964643773978086,
+    "mean_waste": 0.00795392193463327
+  },
   "stress": {
     "Demand collapse (x0.5 shoppers)": {
       "Sticker schedule (30%/50%)": {
@@ -746,5 +834,5 @@
       "rule": -1199.0
     }
   ],
-  "inference_ms_per_decision": 0.16452353599999014
+  "inference_ms_per_decision": 0.11572741700001643
 }

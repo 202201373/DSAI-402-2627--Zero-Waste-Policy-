@@ -15,7 +15,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from freshprice.agents import PPOPricingPolicy  # noqa: E402
+from freshprice.agents import DQNPricingPolicy, PPOPricingPolicy  # noqa: E402
 from freshprice.baselines import (  # noqa: E402
     BestStaticDiscountPolicy, NoDiscountPolicy, SellThroughPacingPolicy, StickerSchedulePolicy,
 )
@@ -79,7 +79,8 @@ def main():
     baselines = [NoDiscountPolicy(), StickerSchedulePolicy(), SellThroughPacingPolicy(),
                  BestStaticDiscountPolicy(static)]
     agents = [PPOPricingPolicy(MODELS / f, name=f"RL PPO seed {m['seed']}")
-              for f, m in manifest["agents"].items() if m["reward_mode"] == "profit"]
+              for f, m in manifest["agents"].items()
+              if m["reward_mode"] == "profit" and m.get("algo", "ppo") == "ppo"]
     raw = {}
     print("\n1) Test results, all categories (mean per batch; ± is std over episodes)\n")
     print(HEADER)
@@ -130,7 +131,8 @@ def main():
 
     # ---------------------------------------------------------------- reward ablation
     abl = [PPOPricingPolicy(MODELS / f, name=f"PPO proposal-reward seed {m['seed']}")
-           for f, m in manifest["agents"].items() if m["reward_mode"] == "proposal"]
+           for f, m in manifest["agents"].items()
+           if m["reward_mode"] == "proposal" and m.get("algo", "ppo") == "ppo"]
     if abl:
         print("3) Reward ablation: proposal reward (expired unit costs only the 20 EGP disposal)\n"
               "   vs full-profit reward (expired unit costs purchase price + disposal)\n")
@@ -144,6 +146,27 @@ def main():
               f"{100 * np.mean([s['waste_rate'] for s in ab]):.2f}%   |   full-profit reward: profit "
               f"{seed_profits.mean():.1f}, waste {100 * seed_waste.mean():.2f}%")
         output["ablation_proposal_reward"] = ab
+
+    # ---------------------------------------------------------------- algorithm comparison
+    dqn = [DQNPricingPolicy(MODELS / f, name=f"RL DQN seed {m['seed']}")
+           for f, m in manifest["agents"].items() if m.get("algo") == "dqn" and m["reward_mode"] == "profit"]
+    if dqn:
+        print("\n3b) Algorithm comparison: DQN vs PPO (same environment, reward, network size, "
+              "500k steps, 3 seeds)\n")
+        print(HEADER)
+        dq = []
+        for pol in dqn:
+            s = summarize(run_policy(pol, CATEGORY_NAMES, n, TEST_SEED))
+            dq.append(s)
+            print(fmt_row(pol.name, s))
+        dp = np.array([s["profit"] for s in dq])
+        dw = np.array([s["waste_rate"] for s in dq])
+        print(f"   DQN: profit {dp.mean():.1f} ± {dp.std(ddof=1):.1f}, waste {100 * dw.mean():.2f}%   |   "
+              f"PPO: profit {seed_profits.mean():.1f} ± {seed_profits.std(ddof=1):.1f}, "
+              f"waste {100 * seed_waste.mean():.2f}%")
+        output["algo_comparison_dqn"] = {"per_seed": dq, "mean_profit": float(dp.mean()),
+                                         "std_profit": float(dp.std(ddof=1)),
+                                         "mean_waste": float(dw.mean())}
 
     # ---------------------------------------------------------------- stress tests
     print("\n4) Robustness: conditions the agent did not see (or rarely saw) in training\n")

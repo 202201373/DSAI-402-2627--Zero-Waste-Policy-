@@ -7,7 +7,7 @@
 
 ## Abstract
 
-Supermarkets throw away perishable food that could have been sold at a discount, and they give margin away when they discount too early. We model hourly markdown pricing of one perishable batch as a Markov decision process and implement it as a Gymnasium environment. The environment has three product categories (bakery, meat, produce), random batch sizes, hour-of-day and weekday traffic, and a hidden daily demand level. We train PPO agents (3 seeds) with a reward equal to batch profit, where an expired unit costs its purchase price plus disposal. On 600 held-out test batches the agents earn **218 ± 5 EGP per batch** (mean ± std over seeds) and waste **1.0%** of units. The fixed sticker schedule stores use today earns **−291 EGP** with **13.8%** waste, and the best non-RL rule (an inventory-aware pacing rule) earns **−35 EGP** with **3.7%** waste. The deployed agent beats that rule by **+257 EGP per batch** (95% CI ±29) and wins in 79% of batches. A reward ablation shows that the simplified reward from our proposal, which charges only the disposal fee for waste, produces agents that let **16.7%** of food expire. The agent's weakest case is a sudden demand collapse: it beats the rules on profit but wastes more than the pacing rule (9.1% vs 5.4%). Everything runs from one Docker command on CPU in about 40 seconds.
+Supermarkets throw away perishable food that could have been sold at a discount, and they give margin away when they discount too early. We model hourly markdown pricing of one perishable batch as a Markov decision process and implement it as a Gymnasium environment. The environment has three product categories (bakery, meat, produce), random batch sizes, hour-of-day and weekday traffic, and a hidden daily demand level. We train PPO agents (3 seeds) with a reward equal to batch profit, where an expired unit costs its purchase price plus disposal. On 600 held-out test batches the agents earn **218 ± 5 EGP per batch** (mean ± std over seeds) and waste **1.0%** of units. The fixed sticker schedule stores use today earns **−291 EGP** with **13.8%** waste, and the best non-RL rule (an inventory-aware pacing rule) earns **−35 EGP** with **3.7%** waste. The deployed agent beats that rule by **+257 EGP per batch** (95% CI ±29) and wins in 79% of batches. An algorithm comparison with DQN (same environment, reward, network and budget) gives **201 ± 2 EGP** and **0.8%** waste, so PPO earns more but DQN is a close second. A reward ablation shows that the simplified reward from our proposal, which charges only the disposal fee for waste, produces agents that let **16.7%** of food expire. The agent's weakest case is a sudden demand collapse: it beats the rules on profit but wastes more than the pacing rule (9.1% vs 5.4%). Everything runs from one Docker command on CPU in about 40 seconds.
 
 ## 1. Problem and domain
 
@@ -53,11 +53,13 @@ Because M is hidden, the problem is partially observed. The agent sees only its 
 
 PPO (stable-baselines3 2.3.2) with an MLP of 128×128 units (38k parameters), 4 parallel environments, 500k steps, learning rate 3e-4, n_steps 1024, batch size 256, 10 epochs, entropy coefficient 0.01. Rewards are divided by 10 × price for training. Every 20k steps the greedy policy is evaluated on 120 fixed validation batches (seeds 20000+) and the best checkpoint is kept. We trained seeds 0, 1 and 2 with the full-profit reward and the same three seeds with the proposal reward. Each run takes about 3 minutes on one CPU core. We deploy the seed with the best validation profit (seed 0), but we report all seeds.
 
+For an algorithm comparison we also trained DQN on the same environment and full-profit reward, with the same 128×128 network, 500k steps, 3 seeds and validation checkpointing: learning rate 1e-4, replay buffer 200k, 10k warm-up steps, batch size 256, train every 4 steps, target network update every 5k steps, ε decayed from 1.0 to 0.02 over the first 20% of training.
+
 ![Training curves](../results/figures/training_curves.png)
 
-*Figure 1. Validation profit and waste during training (mean over 3 seeds; band = min-max). Dashed and dotted lines show the sticker and pacing rules on the same validation batches.*
+*Figure 1. Validation profit and waste during training for PPO (both rewards) and DQN (mean over 3 seeds; band = min-max). Dashed and dotted lines show the sticker and pacing rules on the same validation batches.*
 
-The full-profit agents pass the pacing rule after about 40k steps and level off around 280 EGP per validation batch, with very little spread between seeds. The proposal-reward agents never reach the pacing rule and settle at 15-20% waste.
+The full-profit agents pass the pacing rule after about 40k steps and level off around 280 EGP per validation batch, with very little spread between seeds. The proposal-reward agents never reach the pacing rule and settle at 15-20% waste. DQN learns more slowly at first (its first 10k steps are random exploration) and levels off around 250 EGP per validation batch, below PPO.
 
 ## 6. Results
 
@@ -98,6 +100,17 @@ Profit is negative for the rules because the batch cost is paid up front and mea
 | Full profit: −(c + w) × expired | **218.2** | **1.0%** |
 
 Under the proposal reward, an expired meat pack costs 20 EGP, while selling it at 50% off costs 35 EGP (65 − 100). The agent therefore prefers to let food expire. Getting the reward right is the single biggest design decision in this project, and it is the point where the mentor's business input mattered most.
+
+### 6.3b Algorithm comparison: PPO vs DQN
+
+| Agent (full-profit reward) | Profit/batch | Waste | Revenue recovered | Avg discount | Price changes |
+|---|---|---|---|---|---|
+| RL PPO seed 0 / 1 / 2 | 222.4 / 212.7 / 219.4 | 1.2% / 1.1% / 0.7% | 83.4-83.7% | 15.4-16.0% | 5.5-6.9 |
+| RL DQN seed 0 / 1 / 2 | 202.7 / 199.2 / 200.3 | 0.9% / 0.9% / 0.6% | 82.9-83.1% | 16.3-16.7% | 11.0-12.3 |
+| **PPO mean ± std** | **218.2 ± 5.0** | 1.0% | | | |
+| DQN mean ± std | 200.7 ± 1.8 | **0.8%** | | | |
+
+Both algorithms beat every non-RL rule by more than 230 EGP per batch, so the main result does not depend on the choice of algorithm. PPO earns about 17 EGP more per batch, and every PPO seed beats every DQN seed. DQN discounts slightly deeper, wastes slightly less (0.8% vs 1.0%) and varies less between seeds, but it changes the price about twice as often (11-12 vs 6 changes per batch). In a store that relabels shelves by hand this is a real cost. Its greedy argmax over Q-values flips between neighbouring discounts whose values are almost equal. We keep PPO as the deployed agent. Because the simulator provides unlimited data, DQN's sample-efficiency advantage from replay matters little here. We did not tune either algorithm's hyperparameters beyond common defaults, so a tuned DQN could close part of the gap.
 
 ### 6.4 What the agent learned
 
@@ -150,16 +163,17 @@ The agent generalizes to batch sizes outside its training range and to demand su
 
 ## 9. Conclusion
 
-RL is a good fit for perishable markdown pricing. With a reward that charges the true cost of waste, PPO learns a stock- and traffic-aware markdown policy. In simulation it cuts waste from 13.8% (today's stickers) to 1.0% while turning a loss into a profit, and it beats a tuned inventory-aware rule in 79% of batches. Its weak spots are demand collapses and frequent price changes. The next steps are real POS data, a cap on daily price changes, and a model of customers who wait for discounts.
+RL is a good fit for perishable markdown pricing. With a reward that charges the true cost of waste, PPO learns a stock- and traffic-aware markdown policy. In simulation it cuts waste from 13.8% (today's stickers) to 1.0% while turning a loss into a profit, and it beats a tuned inventory-aware rule in 79% of batches. A DQN agent trained the same way reaches 201 EGP and 0.8% waste, so the result holds across algorithms; PPO earns more and changes prices half as often. Its weak spots are demand collapses and frequent price changes. The next steps are real POS data, a cap on daily price changes, and a model of customers who wait for discounts.
 
 ## References
 
 1. UNEP (2024). *Food Waste Index Report 2024*. United Nations Environment Programme.
 2. Schulman, J. et al. (2017). Proximal Policy Optimization Algorithms. arXiv:1707.06347.
-3. Raffin, A. et al. (2021). Stable-Baselines3: Reliable Reinforcement Learning Implementations. *JMLR* 22(268).
-4. Towers, M. et al. (2024). Gymnasium: A Standard Interface for Reinforcement Learning Environments. arXiv:2407.17032.
-5. Gallego, G. & van Ryzin, G. (1994). Optimal dynamic pricing of inventories with stochastic demand over finite horizons. *Management Science* 40(8).
-6. Sutton, R. & Barto, A. (2018). *Reinforcement Learning: An Introduction*, 2nd ed. MIT Press.
+3. Mnih, V. et al. (2015). Human-level control through deep reinforcement learning. *Nature* 518, 529-533.
+4. Raffin, A. et al. (2021). Stable-Baselines3: Reliable Reinforcement Learning Implementations. *JMLR* 22(268).
+5. Towers, M. et al. (2024). Gymnasium: A Standard Interface for Reinforcement Learning Environments. arXiv:2407.17032.
+6. Gallego, G. & van Ryzin, G. (1994). Optimal dynamic pricing of inventories with stochastic demand over finite horizons. *Management Science* 40(8).
+7. Sutton, R. & Barto, A. (2018). *Reinforcement Learning: An Introduction*, 2nd ed. MIT Press.
 
 ## Appendix A: Mentor comment
 
