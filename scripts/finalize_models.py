@@ -11,9 +11,13 @@ logs = ROOT / "results" / "train_logs"
 agents = {}
 for h in sorted(logs.glob("*_history.json")):
     meta = json.loads(h.read_text())
-    agents[f"{meta['tag']}.zip"] = {"algo": meta.get("algo", "ppo"), **{k: meta[k] for k in
-                                    ("seed", "reward_mode", "timesteps", "best_val_profit", "train_seconds")}}
-profit_agents = {k: v for k, v in agents.items() if v["reward_mode"] == "profit" and v["algo"] == "ppo"}
+    model_meta = {k: meta[k] for k in
+                  ("seed", "reward_mode", "timesteps", "best_val_profit", "train_seconds")
+                  if k in meta}
+    model_meta["algo"] = meta.get("algo", meta.get("algorithm", "ppo"))
+    agents[f"{meta['tag']}.zip"] = model_meta
+profit_agents = {k: v for k, v in agents.items()
+                 if v["reward_mode"] == "profit" and v["algo"] == "ppo"}
 deployed = max(profit_agents, key=lambda k: profit_agents[k]["best_val_profit"])
 manifest = {"deployed": deployed, "selection": "highest validation profit (seeds 20000+)",
             "agents": agents}
