@@ -82,7 +82,7 @@ def main():
               for f, m in manifest["agents"].items()
               if m["reward_mode"] == "profit" and m.get("algo", "ppo") == "ppo"]
     raw = {}
-    print("\n1) Test results, all categories (mean per batch; ± is std over episodes)\n")
+    print("\n1) Test results, all categories (mean per batch; ± is std over episodes; Waste = mean batch waste %)\n")
     print(HEADER)
     line("-")
     summaries = {}
@@ -110,9 +110,15 @@ def main():
     print(f"  profit +{mean:.1f} EGP/batch (95% CI ±{ci:.1f}); RL better in {100 * win:.1f}% of "
           f"batches, worse in {100 * loss:.1f}%")
     waste_cut = summaries[best_base]["total_expired"] - summaries[dep_name]["total_expired"]
+    dep_uw = 100 * summaries[dep_name]["unit_weighted_waste_rate"]
+    base_uw = 100 * summaries[best_base]["unit_weighted_waste_rate"]
+    stk_name = StickerSchedulePolicy.name
+    stk_uw = 100 * summaries[stk_name]["unit_weighted_waste_rate"]
     print(f"  expired units: {summaries[dep_name]['total_expired']} vs "
           f"{summaries[best_base]['total_expired']} (of {summaries[dep_name]['total_units']} received)"
           f"  -> {waste_cut} fewer units thrown away")
+    print(f"  unit-weighted waste: {dep_uw:.2f}% vs {base_uw:.2f}% (pacing) and {stk_uw:.2f}% (sticker); "
+          f"mean batch waste: {100 * summaries[dep_name]['waste_rate']:.2f}%")
     output["deployed_vs_best_baseline"] = {"baseline": best_base, "profit_gain": mean, "ci95": ci,
                                            "win_rate": win, "loss_rate": loss}
 
@@ -151,7 +157,7 @@ def main():
     dqn = [DQNPricingPolicy(MODELS / f, name=f"RL DQN seed {m['seed']}")
            for f, m in manifest["agents"].items() if m.get("algo") == "dqn" and m["reward_mode"] == "profit"]
     if dqn:
-        print("\n3b) Algorithm comparison: DQN vs PPO (same environment, reward, network size, "
+        print("\n3b) Algorithm comparison: DQN vs PPO (same environment, reward, 128x128 MLP width, "
               "500k steps, 3 seeds)\n")
         print(HEADER)
         dq = []
@@ -161,17 +167,21 @@ def main():
             print(fmt_row(pol.name, s))
         dp = np.array([s["profit"] for s in dq])
         dw = np.array([s["waste_rate"] for s in dq])
-        print(f"   DQN: profit {dp.mean():.1f} ± {dp.std(ddof=1):.1f}, waste {100 * dw.mean():.2f}%   |   "
+        dc = np.array([s["price_changes"] for s in dq])
+        pc = np.array([summaries[k]["price_changes"] for k in rl_names])
+        print(f"   DQN: profit {dp.mean():.1f} ± {dp.std(ddof=1):.1f}, waste {100 * dw.mean():.2f}%, "
+              f"changes {dc.mean():.1f}   |   "
               f"PPO: profit {seed_profits.mean():.1f} ± {seed_profits.std(ddof=1):.1f}, "
-              f"waste {100 * seed_waste.mean():.2f}%")
+              f"waste {100 * seed_waste.mean():.2f}%, changes {pc.mean():.1f}")
         output["algo_comparison_dqn"] = {"per_seed": dq, "mean_profit": float(dp.mean()),
                                          "std_profit": float(dp.std(ddof=1)),
-                                         "mean_waste": float(dw.mean())}
+                                         "mean_waste": float(dw.mean()),
+                                         "mean_price_changes": float(dc.mean())}
 
     # ---------------------------------------------------------------- stress tests
     print("\n4) Robustness: conditions the agent did not see (or rarely saw) in training\n")
     scenarios = {
-        "Demand collapse (x0.5 shoppers)": {"demand_multiplier": 0.5},
+        "Sustained low demand (x0.5 shoppers)": {"demand_multiplier": 0.5},
         "Demand surge (x1.6 shoppers)": {"demand_multiplier": 1.6},
         "Over-ordered batch (100 units)": {"initial_inventory": 100},
         "Small batch (10 units)": {"initial_inventory": 10},

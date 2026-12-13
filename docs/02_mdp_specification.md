@@ -73,5 +73,5 @@ Baseline results on the test set are printed by the default container command (s
 ## 7. Evaluation protocol
 
 - Training seeds 0, 1, 2. Validation episodes use seeds 20000+ (for model selection and training curves). Test episodes use seeds 100000+, 200 per category (600 total), and are never seen during training.
-- Every policy is evaluated on the same seeds, so batch size, weekday and demand level match across policies (common random numbers). Comparisons use paired differences.
-- Metrics: profit per batch, waste rate, sell-through, revenue recovery (revenue ÷ full-price value), average discount on sold units, and price changes per batch.
+- Every policy is evaluated using matched initial conditions and random seeds (`env.reset(seed=seed+i)` matches batch size, starting weekday, and hidden demand level $M$ across policies). Because `env.step()` draws policy-dependent purchase realizations (`Binomial(arrivals, p_buy)`) from the same per-episode RNG stream, subsequent hourly draws can diverge after `t = 0`. Comparisons use paired differences over the 600 matched test seeds.
+- Metrics: profit per batch, mean per-batch waste rate, unit-weighted total waste rate (`total_expired / total_units`), sell-through, revenue recovery (revenue ÷ full-price value), average discount on sold units, and price changes per batch.

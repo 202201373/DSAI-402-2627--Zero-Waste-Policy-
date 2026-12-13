@@ -21,10 +21,11 @@ from freshprice.baselines import (  # noqa: E402
     BestStaticDiscountPolicy,
 )
 from freshprice.config import (  # noqa: E402
-    CATEGORIES, CATEGORY_NAMES, OPEN_HOURS_PER_DAY, OPENING_HOUR, WEEKDAY_NAMES,
+    CATEGORIES, CATEGORY_NAMES, MAX_INVENTORY, OPEN_HOURS_PER_DAY, OPENING_HOUR, WEEKDAY_NAMES,
 )
 from freshprice.env import DISCOUNT_LEVELS, PerishablePricingEnv  # noqa: E402
 from freshprice.evaluation import run_episode  # noqa: E402
+from freshprice.validation import validate_assistant_inputs  # noqa: E402
 
 st.set_page_config(
     page_title="FreshPrice | Intelligent Retail Pricing",
@@ -391,12 +392,12 @@ with tab_sim:
         "All results are simulation-based."
     )
 with tab_advise:
-    st.write("Enter what the shelf looks like right now; the agent recommends this hour's discount.")
+    st.write("Enter what the shelf looks like right now; the deployed PPO agent recommends this hour's discount.")
     a1, a2, a3 = st.columns(3)
     cat2 = a1.selectbox("Product ", CATEGORY_NAMES, index=1, key="c2")
     k2 = CATEGORIES[cat2]
-    received = a1.number_input("Units received in this batch", 1, 100, 60)
-    left = a1.number_input("Units still on shelf", 1, 100, 35)
+    received = a1.number_input("Units received in this batch", 1, MAX_INVENTORY, 60)
+    left = a1.number_input("Units still on shelf", 1, MAX_INVENTORY, 35)
     days_left = a2.slider("Selling days left (incl. today)", 1, k2.shelf_days, min(2, k2.shelf_days))
     clock = a2.slider("Current hour", OPENING_HOUR, OPENING_HOUR + OPEN_HOURS_PER_DAY - 1, 17)
     weekday = a2.selectbox("Today", WEEKDAY_NAMES, index=4)
@@ -405,24 +406,64 @@ with tab_advise:
     current = a3.select_slider("Current discount %", [int(100 * d) for d in DISCOUNT_LEVELS], 0)
     sold_last = a3.number_input("Units sold in the last hour", 0, 50, 3)
 
-    hour = clock - OPENING_HOUR
-    days_elapsed = k2.shelf_days - days_left
-    t = days_elapsed * OPEN_HOURS_PER_DAY + hour
-    env = PerishablePricingEnv()
-    env.reset(seed=0, options={"category": cat2, "initial_inventory": int(received),
-                               "start_day": (WEEKDAY_NAMES.index(weekday) - days_elapsed) % 7})
-    env.t, env.inventory = t, int(min(left, received))
-    env.discount, env.last_sold = current / 100, int(sold_last)
-    env.traffic_index = {"much lower": 0.5, "lower": 0.75, "usual": 1.0, "higher": 1.3,
-                         "much higher": 1.7}[traffic]
-    obs = env._obs()
-    probs = agent.action_probabilities(obs)
-    best = int(np.argmax(probs))
-    d = DISCOUNT_LEVELS[best]
-    st.metric("Recommended discount this hour", f"{int(100 * d)}%",
-              help="Greedy action of the trained PPO policy")
-    st.write(f"New shelf price: **{k2.price * (1 - d):.2f} EGP** (regular {k2.price:.0f} EGP; "
-             f"selling below {k2.cost:.0f} EGP cost starts when the discount exceeds "
-             f"{100 * k2.break_even_discount:.0f}%). Open hours to expiry: {k2.shelf_hours - t}.")
-    st.bar_chart(pd.DataFrame({"policy probability": probs},
-                              index=[f"{int(100 * x)}%" for x in DISCOUNT_LEVELS]))
+    validation_errors = validate_assistant_inputs(
+        cat2, int(received), int(left), int(days_left), int(clock)
+    )
+    if validation_errors:
+        for err in validation_errors:
+            st.error(err)
+    else:
+        hour = int(clock) - OPENING_HOUR
+        days_elapsed = k2.shelf_days - int(days_left)
+        t = days_elapsed * OPEN_HOURS_PER_DAY + hour
+        hours_left = k2.shelf_hours - t
+
+        env = PerishablePricingEnv()
+        env.reset(seed=0, options={"category": cat2, "initial_inventory": int(received),
+                                   "start_day": (WEEKDAY_NAMES.index(weekday) - days_elapsed) % 7})
+        env.t, env.inventory = t, int(left)
+        env.discount, env.last_sold = current / 100, int(sold_last)
+        env.traffic_index = {"much lower": 0.5, "lower": 0.75, "usual": 1.0, "higher": 1.3,
+                             "much higher": 1.7}[traffic]
+        obs = env._obs()
+        probs = agent.action_probabilities(obs)
+        best = int(np.argmax(probs))
+        d = DISCOUNT_LEVELS[best]
+        rec_price = k2.price * (1.0 - d)
+        unit_margin = rec_price - k2.cost
+
+        r1, r2, r3, r4 = st.columns(4)
+        r1.metric("Recommended Discount", f"{int(100 * d)}%",
+                  help="Greedy action (argmax) of the deployed PPO policy")
+        r2.metric("Recommended Price", f"{rec_price:.2f} EGP",
+                  delta=f"Orig: {k2.price:.2f} EGP", delta_color="off")
+        r3.metric("Estimated Unit Margin", f"{unit_margin:+.2f} EGP",
+                  delta=f"Cost: {k2.cost:.2f} EGP", delta_color="off")
+        r4.metric("Remaining Shelf Life", f"{hours_left} open hrs",
+                  delta=f"{days_left} selling day(s)", delta_color="off")
+
+        st.write(
+            f"**Current inventory:** {int(left)} / {int(received)} units "
+            f"({100.0 * left / received:.0f}% remaining) | "
+            f"**Original price:** {k2.price:.2f} EGP | "
+            f"**Purchase cost:** {k2.cost:.2f} EGP | "
+            f"**Break-even discount:** {100 * k2.break_even_discount:.0f}%."
+        )
+
+        if rec_price < k2.cost:
+            st.warning(
+                f"Below-cost pricing warning: Recommended price ({rec_price:.2f} EGP) is below "
+                f"purchase cost ({k2.cost:.2f} EGP). The agent discounts below cost here to "
+                f"recover partial revenue rather than losing cost + disposal "
+                f"({k2.cost + k2.disposal:.2f} EGP) if units expire."
+            )
+
+        st.subheader("PPO Policy Action Distribution")
+        st.bar_chart(pd.DataFrame({"PPO Policy Probability": probs},
+                                  index=[f"{int(100 * x)}%" for x in DISCOUNT_LEVELS]))
+        st.caption(
+            "Bar heights show the PPO policy's softmax action probabilities over the 8 discrete "
+            "discount levels (used to select the greedy action), NOT prediction confidence or "
+            "customer purchase probability. Simulation-based recommendation; manager override "
+            "and discount caps apply in store deployment."
+        )

@@ -4,9 +4,9 @@
 
 | Member | ID |
 |---|---|
-| Reem Ehab | 202201373 |
-| Tasneem Ashraf | 202201573 |
 | Abdalrahman Khaled | 202201655 |
+| Tasneem Ashraf | 202201573 |
+| Reem Ehab | 202201373 |
 
 **Mentor:** Omar Khaled Rady, Faculty of Commerce and Business Administration, Helwan University
 
@@ -21,7 +21,7 @@ docker pull reem21/dsai402-2627-freshprice:final
 docker run --rm reem21/dsai402-2627-freshprice:final
 ```
 
-The default command loads the trained PPO agents and evaluates them against 4 non-RL baselines on 600 fixed held-out test batches. It also runs the reward ablation, stress tests, failure analysis and an example batch, and prints all numbers. CPU only, no training, about 40 seconds.
+The default command loads the trained PPO and DQN agents and evaluates them against 4 non-RL baselines on 600 fixed held-out test batches. It also runs the reward ablation, PPO vs. DQN comparison, stress tests, failure analysis, and an example batch, and prints all numbers. CPU only, no training, about 1–2 minutes (68–82 seconds measured locally on Windows CPU).
 
 Optional:
 

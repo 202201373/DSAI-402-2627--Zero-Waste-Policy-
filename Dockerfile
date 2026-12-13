@@ -20,6 +20,7 @@ COPY tests/ tests/
 COPY models/ models/
 COPY results/ results/
 COPY docs/ docs/
+COPY .streamlit/ .streamlit/
 
 COPY README.md entrypoint.sh ./
 
