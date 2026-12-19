@@ -1,7 +1,7 @@
 # FreshPrice: RL Dynamic Discounting to Reduce Food Waste
 
-DSAI 402 Reinforcement Learning · **Track: Innovator / Entrepreneur** · Team *freshprice*  
-**Team members:** Abdalrahman Khaled (202201655) · Tasneem Ashraf (202201573) · Reem Ehab (202201373)  
+DSAI 402 Reinforcement Learning · **Track: Engineer / Entrepreneur** · Team *freshprice*  
+**Team members:** Reem Ehab (202201373) · Tasneem Ashraf (202201573) · Abdalrahman Khaled (202201655)  
 **Mentor:** Omar Khaled Rady (Faculty of Commerce and Business Administration, Helwan University)
 
 Supermarkets must decide every open hour how much to discount perishable batches before expiry. FreshPrice formulates single-batch dynamic markdown pricing in a Gymnasium simulator (`freshprice/env.py`), trains PPO and DQN agents with a reward equal to true batch profit (charging purchase cost plus disposal for expired units), compares them against four non-RL pricing rules, and provides an interactive Streamlit store-manager dashboard (`app/streamlit_app.py`).
