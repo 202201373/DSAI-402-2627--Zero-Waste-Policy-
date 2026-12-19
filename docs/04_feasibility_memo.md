@@ -1,6 +1,6 @@
 # Feasibility Memo: FreshPrice, RL Markdown Pricing for Perishable Groceries
 
-Team FreshPrice (Reem Ehab, Tasneem Ashraf, Abdalrahman Khaled) · Innovator track · Mentor: Omar Khaled Rady (Faculty of Commerce and Business Administration, Helwan University)
+Team FreshPrice (Reem Ehab, Tasneem Ashraf, Abdalrahman Khaled) · Engineer track · Mentor: Omar Khaled Rady (Faculty of Commerce and Business Administration, Helwan University)
 
 > **Evidence boundary:** All quantitative profit, waste, and unit-saving figures in this memo come from our calibrated Gymnasium simulator (`600` held-out test batches across bakery, meat, and produce; `30,504` total received units). Real supermarket point-of-sale (POS) data has not yet been collected, so store-level projections are illustrative simulation scenarios to test in an 8-week pilot rather than verified financial forecasts.
 
