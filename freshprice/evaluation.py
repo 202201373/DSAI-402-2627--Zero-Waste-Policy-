@@ -62,4 +62,7 @@ def summarize(results, key_list=("profit", "waste_rate", "sell_through", "revenu
         out[k + "_std"] = float(v.std(ddof=1)) if len(v) > 1 else 0.0
     out["total_expired"] = int(sum(r["expired"] for r in results))
     out["total_units"] = int(sum(r["initial_inventory"] for r in results))
+    out["unit_weighted_waste_rate"] = (
+        float(out["total_expired"] / out["total_units"]) if out["total_units"] else 0.0
+    )
     return out

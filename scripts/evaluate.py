@@ -86,7 +86,7 @@ def main():
                   if m.get("algo") == "dqn" and m["reward_mode"] == "profit"]
     agents = ppo_agents + dqn_agents
     raw = {}
-    print("\n1) Test results, all categories (mean per batch; ± is std over episodes)\n")
+    print("\n1) Test results, all categories (mean per batch; ± is std over episodes; Waste = mean batch waste %)\n")
     print(HEADER)
     line("-")
     summaries = {}
@@ -114,9 +114,15 @@ def main():
     print(f"  profit +{mean:.1f} EGP/batch (95% CI ±{ci:.1f}); RL better in {100 * win:.1f}% of "
           f"batches, worse in {100 * loss:.1f}%")
     waste_cut = summaries[best_base]["total_expired"] - summaries[dep_name]["total_expired"]
+    dep_uw = 100 * summaries[dep_name]["unit_weighted_waste_rate"]
+    base_uw = 100 * summaries[best_base]["unit_weighted_waste_rate"]
+    stk_name = StickerSchedulePolicy.name
+    stk_uw = 100 * summaries[stk_name]["unit_weighted_waste_rate"]
     print(f"  expired units: {summaries[dep_name]['total_expired']} vs "
           f"{summaries[best_base]['total_expired']} (of {summaries[dep_name]['total_units']} received)"
           f"  -> {waste_cut} fewer units thrown away")
+    print(f"  unit-weighted waste: {dep_uw:.2f}% vs {base_uw:.2f}% ({best_base}) and {stk_uw:.2f}% (sticker); "
+          f"mean batch waste: {100 * summaries[dep_name]['waste_rate']:.2f}%")
     output["deployed_vs_best_baseline"] = {"baseline": best_base, "profit_gain": mean, "ci95": ci,
                                            "win_rate": win, "loss_rate": loss}
 
@@ -135,7 +141,8 @@ def main():
 
     # ---------------------------------------------------------------- reward ablation
     abl = [PPOPricingPolicy(MODELS / f, name=f"PPO proposal-reward seed {m['seed']}")
-           for f, m in manifest["agents"].items() if m["reward_mode"] == "proposal"]
+           for f, m in manifest["agents"].items()
+           if m["reward_mode"] == "proposal" and m.get("algo", "ppo") == "ppo"]
     if abl:
         print("3) Reward ablation: proposal reward (expired unit costs only the 20 EGP disposal)\n"
               "   vs full-profit reward (expired unit costs purchase price + disposal)\n")
@@ -150,10 +157,34 @@ def main():
               f"{seed_profits.mean():.1f}, waste {100 * seed_waste.mean():.2f}%")
         output["ablation_proposal_reward"] = ab
 
+    # ---------------------------------------------------------------- algorithm comparison
+    if dqn_agents:
+        print("\n3b) Algorithm comparison: DQN vs PPO\n")
+        print(HEADER)
+        dq = []
+        for pol in dqn_agents:
+            s_dqn = summaries[pol.name]
+            dq.append(s_dqn)
+            print(fmt_row(pol.name, s_dqn))
+        dp = np.array([s["profit"] for s in dq])
+        dqn_std = float(dp.std(ddof=1)) if len(dp) > 1 else None
+        dqn_std_text = f"{dqn_std:.1f}" if dqn_std is not None else "N/A (one seed)"
+        dw = np.array([s["waste_rate"] for s in dq])
+        dc = np.array([s["price_changes"] for s in dq])
+        pc = np.array([summaries[k]["price_changes"] for k in rl_names])
+        print(f"   DQN: profit {dp.mean():.1f} ± {dqn_std_text}, waste {100 * dw.mean():.2f}%, "
+              f"changes {dc.mean():.1f}   |   "
+              f"PPO: profit {seed_profits.mean():.1f} ± {seed_profits.std(ddof=1):.1f}, "
+              f"waste {100 * seed_waste.mean():.2f}%, changes {pc.mean():.1f}")
+        output["algo_comparison_dqn"] = {"per_seed": dq, "mean_profit": float(dp.mean()),
+                                         "std_profit": dqn_std,
+                                         "mean_waste": float(dw.mean()),
+                                         "mean_price_changes": float(dc.mean())}
+
     # ---------------------------------------------------------------- stress tests
     print("\n4) Robustness: conditions the agent did not see (or rarely saw) in training\n")
     scenarios = {
-        "Demand collapse (x0.5 shoppers)": {"demand_multiplier": 0.5},
+        "Sustained low demand (x0.5 shoppers)": {"demand_multiplier": 0.5},
         "Demand surge (x1.6 shoppers)": {"demand_multiplier": 1.6},
         "Over-ordered batch (100 units)": {"initial_inventory": 100},
         "Small batch (10 units)": {"initial_inventory": 10},
