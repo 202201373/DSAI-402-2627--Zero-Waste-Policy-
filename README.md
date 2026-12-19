@@ -136,3 +136,115 @@ tests/                 Unit tests for environment, reward, agents, and input val
 2. **Sustained low demand (`0.5×` shoppers from `t=0`):** Deployed PPO loses less money than pacing (−513.6 vs. −740.5 EGP) but leaves **9.1%** mean batch waste vs. **5.4%** for pacing.
 3. **Price change frequency:** Deployed PPO averages **6.4** changes per batch (vs. `1.6` for fixed stickers), requiring electronic shelf labels (ESLs) or constraining updates to 2–3 daily relabel windows in manual stores.
 4. **Matched-seed RNG coupling:** `env.reset(seed=...)` matches initial batch conditions across policies, while policy-dependent `Binomial(arrivals, p_buy)` draws in `env.step()` share the episode RNG stream after `t = 0`.
+
+---
+
+## Reinforcement Learning Interaction Cycle
+
+FreshPrice uses a partially observable reinforcement learning
+environment for hourly perishable-product pricing.
+
+| Component | Implementation |
+|---|---|
+| Agent | PPO or DQN |
+| Environment | PerishablePricingEnv |
+| State | 14-dimensional normalized observation |
+| Action | One of eight discounts from 0% to 70% |
+| Reward | Sales margin minus expiration losses |
+| Next State | Updated inventory, time, traffic and sales |
+| Episode | One perishable product batch |
+| Termination | Inventory sold out or shelf life reached |
+| Truncation | False in the current environment |
+
+### Agent-Environment Interaction
+
+```mermaid
+flowchart TD
+    A[Reset Environment] --> B[Current State: 14 Features]
+    B --> C[Agent: PPO or DQN]
+    C --> D[Select Discount Action]
+    D --> E[Simulate Customer Arrivals]
+    E --> F[Calculate Demand and Sales]
+    F --> G[Update Inventory and Time]
+    G --> H[Calculate Reward]
+    H --> I[Return Next State]
+    I --> J{Episode Terminated?}
+    J -->|No| B
+    J -->|Yes| K[End Episode]
+```
+
+### State Transition
+
+At each open-hour decision step, the environment:
+
+1. Converts the selected action into a discount.
+2. Calculates the discounted selling price.
+3. Samples customer arrivals using a Poisson distribution.
+4. Samples purchasing demand using a Binomial distribution.
+5. Updates inventory, revenue, recent sales and traffic index.
+6. Advances the simulation by one open hour.
+7. Checks sell-out and expiration conditions.
+8. Calculates the reward and returns the next observation.
+
+The Gymnasium step interface returns:
+
+```python
+next_state, reward, terminated, truncated, info = env.step(action)
+```
+
+### Worked Transition Example
+
+Consider an illustrative meat batch:
+
+- Current inventory: 50 units.
+- Remaining shelf life: 10 open hours.
+- Regular price: 130 EGP.
+- Purchase cost: 100 EGP.
+- Selected action: 2 (20% discount).
+- Discounted price: 104 EGP.
+- Assume six units are sold during this hour.
+
+The next inventory is 50 - 6 = 44 units.
+
+The remaining shelf life becomes 9 open hours.
+
+The unscaled immediate reward is:
+
+$$
+r_t = (104 - 100) \times 6 = 24
+$$
+
+The episode continues because inventory remains and the product
+has not expired. Other observation features are updated according
+to the actual simulated arrivals and traffic index.
+
+This is an illustrative transition, not an experimental result.
+
+### Episode Lifecycle
+
+Each episode starts with a newly initialized product batch,
+a randomly selected starting weekday and a hidden demand
+multiplier. The initial discount is zero.
+
+Maximum episode lengths:
+
+- Bakery: 30 open-hour decisions.
+- Meat: 45 open-hour decisions.
+- Produce: 60 open-hour decisions.
+
+An episode terminates earlier if the entire inventory is sold.
+At expiry, remaining inventory is counted as expired and the
+corresponding expiration penalty is applied.
+
+The agent aims to maximize expected cumulative discounted reward
+using gamma = 0.995. The sum of unscaled profit-mode rewards
+equals batch profit.
+
+### Implementation References
+
+- State representation: `freshprice/env.py`, `_obs()`.
+- Environment initialization: `freshprice/env.py`, `reset()`.
+- State transitions: `freshprice/env.py`, `step()`.
+- Reward calculation: `freshprice/env.py`, `step_reward()`.
+- Product parameters: `freshprice/config.py`.
+- Formal specification: [MDP Specification](docs/02_mdp_specification.md).
