@@ -1,14 +1,14 @@
 # Project Proposal (Week 4): FreshPrice: Dynamic Discounting to Reduce Food Waste in Supermarkets
 
-**Course:** DSAI 402, Reinforcement Learning, 2026/27 · **Track:** Innovator / Entrepreneur · **Team name:** freshprice
+**Course:** DSAI 402, Reinforcement Learning, 2026/27 · **Track:** Engineer / Entrepreneur · **Team name:** freshprice
 
 ## 1. Team
 
 | Name | Student ID |
 |---|---|
-| Abdalrahman Khaled | 202201655 |
-| Tasneem Ashraf | 202201573 |
 | Reem Ehab | 202201373 |
+| Tasneem Ashraf | 202201573 |
+| Abdalrahman Khaled | 202201655 |
 
 ## 2. Problem
 
