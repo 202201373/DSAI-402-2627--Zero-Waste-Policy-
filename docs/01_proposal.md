@@ -26,9 +26,9 @@ An RL agent learns a policy that maps the current situation (stock, hours to exp
 
 ## 3. Domain
 
-**Field:** grocery retail operations and revenue management (business / supply chain), not data science.
+**Field:** grocery retail operations and revenue management (business/supply chain), not data science.
 
-**Who faces the problem:** fresh-department managers and store managers in supermarket chains and hypermarkets. In Egypt that includes Carrefour, Spinneys, Seoudi, Metro, Kazyon, Oscar and Hyper One, plus independent markets. Today a staff member walks the aisles near closing time and puts discount stickers on items close to expiry, based on experience.
+**Who faces the problem:** fresh-department managers and store managers in supermarket chains and hypermarkets. In Egypt that includes Carrefour, Spinneys, Seoudi, Metro, Kazyon, Oscar, and Hyper One, plus independent markets. Today a staff member walks the aisles near closing time and puts discount stickers on items close to expiry, based on experience.
 
 **Why it matters to them:**
 
@@ -43,7 +43,7 @@ An RL agent learns a policy that maps the current situation (stock, hours to exp
 - **Role:** validates the business problem and the cost and price assumptions, sanity-checks the reward function (what counts as a loss to the store), and gives feedback at the week-10 and week-14 checkpoints. He will also confirm that the agent's output makes sense to a retail practitioner.
 - **Written agreement:** an email from the mentor is attached in Appendix A (template in `docs/05_mentor_agreement_email.md`). It states that he agrees to check the problem and the reward and to give feedback in weeks 10 and 14.
 
-> Note for the team: the rubric asks for a mentor who works in the problem's field. To make this criterion stronger, ask Omar to bring in input from a supermarket or retail contact (for example a fresh-department or store manager), or add that person as a co-mentor.
+> Note for the team: the rubric asks for a mentor who works in the problem's field. To make this criterion stronger, ask Omar to bring in input from a supermarket or retail contact (for example, a fresh-department or store manager), or add that person as a co-mentor.
 
 ## 5. Track: Innovator / Entrepreneur
 
@@ -88,5 +88,13 @@ We ask the mentor to confirm which loss the store actually experiences. In week 
 | 14 | Final report, feasibility memo, pitch, mentor comment; Docker image `dsai402-2627-freshprice:final` |
 
 ## Appendix A: Mentor agreement
+Mail: Okao3238@gmail.com
 
-*(Paste or attach the mentor's email here.)*
+I, Omar Khaled Rady (Faculty of Commerce and Business Administration, Helwan University), mentored the team of  Reem Ehab, Tasneem Ashraf, and Abdalrahman Khaled.
+On [12/12/2026], I watched the team run their Docker container (reem21/dsai402-2627-freshprice: final). I saw the evaluation results and the store-manager dashboard.
+At the week-10 checkpoint, I reviewed the reward. I agreed that an expired pack should count as a loss of its full purchase cost plus the disposal cost, not only a 20 EGP penalty. The team then made this full-profit reward the main reward.
+The agent's behaviour is reasonable for supermarket retail. It keeps the full price while stock is selling on schedule and discounts earlier and deeper when stock is high and expiry is close. It discounts below cost only when the alternative is throwing the product away. On the test batches, it earned more and wasted less food than the fixed sticker rule stores use today (about 1% waste versus 14%).
+One limitation: the results come from a simulator, not real store sales data. Before a real store uses it, it should be tested on actual point-of-sale data from one store, with a manager able to override the price.
+Overall, I find the output reasonable for the retail domain.
+Signature: Omar  Date: 12/12/2026
+
