@@ -4,9 +4,9 @@
 
 | Member | ID |
 |---|---|
-| Abdalrahman Khaled | 202201655 |
-| Tasneem Ashraf | 202201573 |
 | Reem Ehab | 202201373 |
+| Tasneem Ashraf | 202201573 |
+| Abdalrahman Khaled | 202201655 |
 
 **Mentor:** Omar Khaled Rady, Faculty of Commerce and Business Administration, Helwan University
 
@@ -34,5 +34,5 @@ docker run --rm reem21/dsai402-2627-freshprice:final test                  # 13 
 
 1. Final report
 2. Slides
-3. Mentor checkpoints and comment (verification note)
+3. Mentor checkpoints and comments (verification note)
 4. Feasibility memo (Innovator track)
