@@ -1,6 +1,6 @@
 # DSAI 402 Final Project Submission: FreshPrice
 
-**Track: Innovator / Entrepreneur** · Team *freshprice*
+**Track: Engineer / Entrepreneur** · Team *freshprice*
 
 | Member | ID |
 |---|---|
