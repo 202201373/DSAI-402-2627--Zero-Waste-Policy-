@@ -1,14 +1,14 @@
 # Mentor Agreement (email template, Week 4)
 
-**To:** course instructor (cc: team members)
+**To:** Mohamed Fakhry Eldin Ghalwash (cc: Reem Ehab - Tasneem Ashraf - Abdulrahman Khaled)
 **From:** Omar Khaled Rady
-**Subject:** DSAI 402 mentor agreement, team freshprice (Dynamic Discounting for Perishable Food)
+**Subject:** DSAI 402 mentor agreement, team Freshprice (Dynamic Discounting for Perishable Food)
 
-Dear Dr. ___,
+Dear Dr.Mohamed,
 
 I, Omar Khaled Rady (Faculty of Commerce and Business Administration, Helwan University), agree to mentor the DSAI 402 team made up of Reem Ehab (202201373), Tasneem Ashraf (202201573) and Abdalrahman Khaled (202201655) on their project "FreshPrice: Dynamic Discounting to Reduce Food Waste in Supermarkets".
 
-As mentor I will:
+As mentor, I will:
 
 1. Validate the business problem: how supermarkets mark down perishable items today and why this matters to them.
 2. Review the cost and price assumptions and sanity-check the reward function (what a sale and an expired item cost the store).
@@ -19,5 +19,5 @@ I understand that mentors are not graded and are not expected to know reinforcem
 
 Best regards,
 Omar Khaled Rady
-Phone: ________ · Email: ________
-Date: ________
+Email: Okao3238@gmail.com
+Date: 12/12/2026
