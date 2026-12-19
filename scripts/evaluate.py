@@ -78,9 +78,13 @@ def main():
     # ---------------------------------------------------------------- main table
     baselines = [NoDiscountPolicy(), StickerSchedulePolicy(), SellThroughPacingPolicy(),
                  BestStaticDiscountPolicy(static)]
-    agents = [PPOPricingPolicy(MODELS / f, name=f"RL PPO seed {m['seed']}")
-              for f, m in manifest["agents"].items()
-              if m["reward_mode"] == "profit" and m.get("algo", "ppo") == "ppo"]
+    ppo_agents = [PPOPricingPolicy(MODELS / f, name=f"RL PPO seed {m['seed']}")
+                  for f, m in manifest["agents"].items()
+                  if m.get("algo", "ppo") == "ppo" and m["reward_mode"] == "profit"]
+    dqn_agents = [DQNPricingPolicy(MODELS / f, name=f"RL DQN seed {m['seed']}")
+                  for f, m in manifest["agents"].items()
+                  if m.get("algo") == "dqn" and m["reward_mode"] == "profit"]
+    agents = ppo_agents + dqn_agents
     raw = {}
     print("\n1) Test results, all categories (mean per batch; ± is std over episodes; Waste = mean batch waste %)\n")
     print(HEADER)
@@ -90,7 +94,7 @@ def main():
         raw[pol.name] = run_policy(pol, CATEGORY_NAMES, n, TEST_SEED)
         summaries[pol.name] = summarize(raw[pol.name])
         print(fmt_row(pol.name, summaries[pol.name]))
-    rl_names = [a.name for a in agents]
+    rl_names = [a.name for a in ppo_agents]
     seed_profits = np.array([summaries[k]["profit"] for k in rl_names])
     seed_waste = np.array([summaries[k]["waste_rate"] for k in rl_names])
     line("-")
@@ -117,7 +121,7 @@ def main():
     print(f"  expired units: {summaries[dep_name]['total_expired']} vs "
           f"{summaries[best_base]['total_expired']} (of {summaries[dep_name]['total_units']} received)"
           f"  -> {waste_cut} fewer units thrown away")
-    print(f"  unit-weighted waste: {dep_uw:.2f}% vs {base_uw:.2f}% (pacing) and {stk_uw:.2f}% (sticker); "
+    print(f"  unit-weighted waste: {dep_uw:.2f}% vs {base_uw:.2f}% ({best_base}) and {stk_uw:.2f}% (sticker); "
           f"mean batch waste: {100 * summaries[dep_name]['waste_rate']:.2f}%")
     output["deployed_vs_best_baseline"] = {"baseline": best_base, "profit_gain": mean, "ci95": ci,
                                            "win_rate": win, "loss_rate": loss}
@@ -154,27 +158,26 @@ def main():
         output["ablation_proposal_reward"] = ab
 
     # ---------------------------------------------------------------- algorithm comparison
-    dqn = [DQNPricingPolicy(MODELS / f, name=f"RL DQN seed {m['seed']}")
-           for f, m in manifest["agents"].items() if m.get("algo") == "dqn" and m["reward_mode"] == "profit"]
-    if dqn:
-        print("\n3b) Algorithm comparison: DQN vs PPO (same environment, reward, 128x128 MLP width, "
-              "500k steps, 3 seeds)\n")
+    if dqn_agents:
+        print("\n3b) Algorithm comparison: DQN vs PPO\n")
         print(HEADER)
         dq = []
-        for pol in dqn:
-            s = summarize(run_policy(pol, CATEGORY_NAMES, n, TEST_SEED))
-            dq.append(s)
-            print(fmt_row(pol.name, s))
+        for pol in dqn_agents:
+            s_dqn = summaries[pol.name]
+            dq.append(s_dqn)
+            print(fmt_row(pol.name, s_dqn))
         dp = np.array([s["profit"] for s in dq])
+        dqn_std = float(dp.std(ddof=1)) if len(dp) > 1 else None
+        dqn_std_text = f"{dqn_std:.1f}" if dqn_std is not None else "N/A (one seed)"
         dw = np.array([s["waste_rate"] for s in dq])
         dc = np.array([s["price_changes"] for s in dq])
         pc = np.array([summaries[k]["price_changes"] for k in rl_names])
-        print(f"   DQN: profit {dp.mean():.1f} ± {dp.std(ddof=1):.1f}, waste {100 * dw.mean():.2f}%, "
+        print(f"   DQN: profit {dp.mean():.1f} ± {dqn_std_text}, waste {100 * dw.mean():.2f}%, "
               f"changes {dc.mean():.1f}   |   "
               f"PPO: profit {seed_profits.mean():.1f} ± {seed_profits.std(ddof=1):.1f}, "
               f"waste {100 * seed_waste.mean():.2f}%, changes {pc.mean():.1f}")
         output["algo_comparison_dqn"] = {"per_seed": dq, "mean_profit": float(dp.mean()),
-                                         "std_profit": float(dp.std(ddof=1)),
+                                         "std_profit": dqn_std,
                                          "mean_waste": float(dw.mean()),
                                          "mean_price_changes": float(dc.mean())}
 
