@@ -21,7 +21,8 @@ from freshprice.baselines import (  # noqa: E402
     BestStaticDiscountPolicy,
 )
 from freshprice.config import (  # noqa: E402
-    CATEGORIES, CATEGORY_NAMES, MAX_INVENTORY, OPEN_HOURS_PER_DAY, OPENING_HOUR, WEEKDAY_NAMES,
+    CATEGORIES, CATEGORY_NAMES, MAX_INVENTORY, OPEN_HOURS_PER_DAY, OPENING_HOUR,
+    WEEKDAY_NAMES, PRODUCT_NAMES, get_product_sku,
 )
 from freshprice.env import DISCOUNT_LEVELS, PerishablePricingEnv  # noqa: E402
 from freshprice.evaluation import run_episode  # noqa: E402
@@ -145,18 +146,19 @@ tab_sim, tab_advise = st.tabs([
 ])
 with tab_sim:
     c1, c2, c3, c4, c5 = st.columns(5)
-    cat = c1.selectbox("Product", CATEGORY_NAMES, index=1)
+    sku_name = c1.selectbox("Product", PRODUCT_NAMES, index=2)
+    sku = get_product_sku(sku_name)
+    cat = sku.category
     units = c2.slider("Units received", 10, 100, 60)
     day = c3.selectbox("Shelved on", WEEKDAY_NAMES, index=3)
     demand = c4.select_slider("Shopper traffic", ["very low", "low", "normal", "high"], "normal")
     seed = c5.number_input("Scenario seed", 0, 10_000, 7)
     mult = {"very low": 0.5, "low": 0.75, "normal": 1.0, "high": 1.4}[demand]
-    k = CATEGORIES[cat]
-    st.write(f"**{cat}**: price {k.price:.0f} EGP, cost {k.cost:.0f} EGP, disposal "
-             f"{k.disposal:.0f} EGP per expired unit, shelf life {k.shelf_days} days.")
+    st.write(f"**{sku_name}**: price {sku.price:.0f} EGP, cost {sku.cost:.0f} EGP, disposal "
+             f"{sku.disposal:.0f} EGP per expired unit, shelf life {sku.shelf_days} days.")
 
     env = PerishablePricingEnv()
-    opts = {"category": cat, "initial_inventory": units,
+    opts = {"category": cat, "sku": sku_name, "initial_inventory": units,
             "start_day": WEEKDAY_NAMES.index(day), "demand_multiplier": mult}
     rows, disc, inv = [], {}, {}
 
@@ -394,8 +396,10 @@ with tab_sim:
 with tab_advise:
     st.write("Enter what the shelf looks like right now; the deployed PPO agent recommends this hour's discount.")
     a1, a2, a3 = st.columns(3)
-    cat2 = a1.selectbox("Product ", CATEGORY_NAMES, index=1, key="c2")
-    k2 = CATEGORIES[cat2]
+    sku_name2 = a1.selectbox("Product", PRODUCT_NAMES, index=2, key="sku_assistant")
+    k2 = get_product_sku(sku_name2)
+    cat2 = k2.category
+    kbase = CATEGORIES[cat2]
     received = a1.number_input("Units received in this batch", 1, MAX_INVENTORY, 60)
     left = a1.number_input("Units still on shelf", 1, MAX_INVENTORY, 35)
     days_left = a2.slider("Selling days left (incl. today)", 1, k2.shelf_days, min(2, k2.shelf_days))
@@ -416,10 +420,11 @@ with tab_advise:
         hour = int(clock) - OPENING_HOUR
         days_elapsed = k2.shelf_days - int(days_left)
         t = days_elapsed * OPEN_HOURS_PER_DAY + hour
-        hours_left = k2.shelf_hours - t
+        hours_left = k2.shelf_days * OPEN_HOURS_PER_DAY - t
 
         env = PerishablePricingEnv()
-        env.reset(seed=0, options={"category": cat2, "initial_inventory": int(received),
+        env.reset(seed=0, options={"category": cat2, "sku": sku_name2,
+                                   "initial_inventory": int(received),
                                    "start_day": (WEEKDAY_NAMES.index(weekday) - days_elapsed) % 7})
         env.t, env.inventory = t, int(left)
         env.discount, env.last_sold = current / 100, int(sold_last)
@@ -447,7 +452,7 @@ with tab_advise:
             f"({100.0 * left / received:.0f}% remaining) | "
             f"**Original price:** {k2.price:.2f} EGP | "
             f"**Purchase cost:** {k2.cost:.2f} EGP | "
-            f"**Break-even discount:** {100 * k2.break_even_discount:.0f}%."
+            f"**Break-even discount:** {100 * (1.0 - k2.cost / k2.price):.0f}%."
         )
 
         if rec_price < k2.cost:
