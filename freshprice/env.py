@@ -1,5 +1,6 @@
 """Gymnasium environment for hourly markdown pricing of one perishable batch."""
 from typing import Optional
+from dataclasses import replace
 
 import gymnasium as gym
 import numpy as np
@@ -7,7 +8,7 @@ from gymnasium import spaces
 
 from freshprice.config import (
     CATEGORIES, CATEGORY_NAMES, HOURLY_PROFILE, MAX_INVENTORY, MAX_SHELF_HOURS,
-    OPEN_HOURS_PER_DAY, WEEKDAY_FACTOR, Category,
+    OPEN_HOURS_PER_DAY, WEEKDAY_FACTOR, Category, get_product_sku,
 )
 
 DISCOUNT_LEVELS = np.array([0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7])
@@ -121,7 +122,19 @@ class PerishablePricingEnv(gym.Env):
         options = options or {}
         rng = self.np_random
         name = options.get("category") or self.categories[rng.integers(len(self.categories))]
-        self.cat = CATEGORIES[name]
+        base_cat = CATEGORIES[name]
+        sku_name = options.get("sku")
+        if sku_name:
+            sku = get_product_sku(sku_name)
+            self.cat = replace(
+                base_cat,
+                price=sku.price,
+                cost=sku.cost,
+                disposal=sku.disposal,
+                shelf_days=sku.shelf_days,
+            )
+        else:
+            self.cat = base_cat
         lo, hi = self.cat.inventory_range
         inv = options.get("initial_inventory")
         self.initial_inventory = int(inv if inv is not None else rng.integers(lo, hi + 1))
