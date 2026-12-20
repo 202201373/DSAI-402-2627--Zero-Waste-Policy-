@@ -63,3 +63,30 @@ CATEGORIES = {
     ),
 }
 CATEGORY_NAMES = list(CATEGORIES)
+
+
+@dataclass(frozen=True)
+class ProductSKU:
+    name: str
+    category: str
+    price: float
+    cost: float
+    disposal: float
+    shelf_days: int
+
+
+PRODUCT_CATALOG = {
+    "Bakery bread": ProductSKU("Bakery bread", "bakery", 30.0, 20.0, 3.0, 2),
+    "Croissant": ProductSKU("Croissant", "bakery", 25.0, 16.0, 2.5, 2),
+    "Beef pack": ProductSKU("Beef pack", "meat", 130.0, 100.0, 20.0, 3),
+    "Chicken pack": ProductSKU("Chicken pack", "meat", 95.0, 72.0, 16.0, 3),
+    "Strawberries": ProductSKU("Strawberries", "produce", 50.0, 34.0, 6.0, 3),
+    "Fresh lettuce": ProductSKU("Fresh lettuce", "produce", 35.0, 23.0, 4.5, 4),
+}
+PRODUCT_NAMES = list(PRODUCT_CATALOG)
+
+
+def get_product_sku(name: str) -> ProductSKU:
+    if name not in PRODUCT_CATALOG:
+        raise ValueError(f"unknown product SKU {name!r}")
+    return PRODUCT_CATALOG[name]
